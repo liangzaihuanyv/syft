@@ -154,9 +154,11 @@ func FromPackageAttributes(p pkg.Package) []cpe.CPE {
 		return nil
 	}
 
+	version := cpeVersion(p)
+
 	// real CPE fields are short, and every byte of a field is paid once per generated CPE (key building and regex
 	// validation), so a hostile name or version is not worth generating candidates for at all.
-	if len(p.Name) > maxCandidateFieldLength || len(p.Version) > maxCandidateFieldLength {
+	if len(p.Name) > maxCandidateFieldLength || len(version) > maxCandidateFieldLength {
 		return nil
 	}
 
@@ -173,13 +175,13 @@ func FromPackageAttributes(p pkg.Package) []cpe.CPE {
 		for _, product := range products {
 			for _, vendor := range vendors {
 				// prevent duplicate entries...
-				key := fmt.Sprintf("%s|%s|%s|%s", product, vendor, p.Version, ts)
+				key := fmt.Sprintf("%s|%s|%s|%s", product, vendor, version, ts)
 				if keys.Has(key) {
 					continue
 				}
 				keys.Add(key)
 				// add a new entry...
-				if c := newCPE(product, vendor, p.Version, ts); c != nil {
+				if c := newCPE(product, vendor, version, ts); c != nil {
 					cpes = append(cpes, *c)
 				}
 			}
@@ -532,4 +534,19 @@ func endsWithNumber(s string) bool {
 	r := []rune(s)
 	last := r[len(r)-1]
 	return unicode.IsDigit(last)
+}
+
+// cpeVersion returns the version string to use when generating CPEs for p.
+// For vcpkg packages, Package.Version includes the port-revision suffix (e.g. "1.11.1#3"),
+// which NVD CPE version ranges do not recognize; use the upstream version instead.
+func cpeVersion(p pkg.Package) string {
+	if p.Type == pkg.VcpkgPkg {
+		if m, ok := p.Metadata.(pkg.VcpkgManifest); ok && m.Version != "" {
+			return m.Version
+		}
+		if v, _, found := strings.Cut(p.Version, "#"); found && v != "" {
+			return v
+		}
+	}
+	return p.Version
 }

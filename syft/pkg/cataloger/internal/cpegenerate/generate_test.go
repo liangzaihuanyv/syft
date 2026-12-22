@@ -1436,3 +1436,63 @@ func Test_boundCandidates(t *testing.T) {
 	assert.Len(t, got, maxCandidates)
 	assert.Equal(t, "x", got[0], "shortest candidates are kept")
 }
+
+func TestFromPackageAttributes_vcpkgStripsPortRevision(t *testing.T) {
+	tests := []struct {
+		name        string
+		pkg         pkg.Package
+		wantVersion string
+	}{
+		{
+			name: "uses upstream version from VcpkgManifest metadata",
+			pkg: pkg.Package{
+				Name:     "libssh2",
+				Version:  "1.11.1#3",
+				Type:     pkg.VcpkgPkg,
+				Language: pkg.CPP,
+				Metadata: pkg.VcpkgManifest{
+					Name:        "libssh2",
+					Version:     "1.11.1",
+					FullVersion: "1.11.1#3",
+					PortVersion: 3,
+				},
+			},
+			wantVersion: "1.11.1",
+		},
+		{
+			name: "falls back to stripping #port_revision when metadata absent",
+			pkg: pkg.Package{
+				Name:     "fmt",
+				Version:  "11.0.2#1",
+				Type:     pkg.VcpkgPkg,
+				Language: pkg.CPP,
+			},
+			wantVersion: "11.0.2",
+		},
+		{
+			name: "preserves version without port revision",
+			pkg: pkg.Package{
+				Name:     "hello",
+				Version:  "0.1.0",
+				Type:     pkg.VcpkgPkg,
+				Language: pkg.CPP,
+				Metadata: pkg.VcpkgManifest{
+					Name:        "hello",
+					Version:     "0.1.0",
+					FullVersion: "0.1.0",
+				},
+			},
+			wantVersion: "0.1.0",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cpes := FromPackageAttributes(tc.pkg)
+			assert.NotEmpty(t, cpes)
+			for _, c := range cpes {
+				assert.Equal(t, tc.wantVersion, c.Attributes.Version)
+			}
+		})
+	}
+}
