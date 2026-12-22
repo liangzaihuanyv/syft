@@ -141,7 +141,13 @@ func newPackageLockV2Package(ctx context.Context, licenseResolver javascriptLice
 			PURL:      packageURL(name, u.Version),
 			Language:  pkg.JavaScript,
 			Type:      pkg.NpmPkg,
-			Metadata:  pkg.NpmPackageLockEntry{Resolved: u.Resolved, Integrity: u.Integrity, Dependencies: u.Dependencies},
+			Metadata: pkg.NpmPackageLockEntry{
+				Resolved:             u.Resolved,
+				Integrity:            u.Integrity,
+				Dependencies:         u.Dependencies,
+				OptionalDependencies: u.OptionalDependencies,
+				PeerDependencies:     u.PeerDependencies,
+			},
 		},
 	)
 }

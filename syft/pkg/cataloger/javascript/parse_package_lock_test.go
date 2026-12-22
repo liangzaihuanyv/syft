@@ -475,6 +475,131 @@ func TestParsePackageLockLicenseWithArray(t *testing.T) {
 	pkgtest.TestFileParser(t, fixture, adapter.parsePackageLock, expectedPkgs, expectedRelationships)
 }
 
+func TestParsePackageLockV3OptionalAndPeerDependencies(t *testing.T) {
+	fixture := "testdata/pkg-lock/optional-peer-package-lock-3.json"
+	loc := file.NewLocation(fixture)
+
+	reproPkg := pkg.Package{
+		Name:      "repro",
+		Version:   "1.0.0",
+		Language:  pkg.JavaScript,
+		Type:      pkg.NpmPkg,
+		PURL:      "pkg:npm/repro@1.0.0",
+		Locations: file.NewLocationSet(loc),
+		Metadata: pkg.NpmPackageLockEntry{
+			Dependencies: map[string]string{
+				"rollup":              "4.70.2",
+				"eslint-plugin-react": "7.37.5",
+			},
+		},
+	}
+	rollupPkg := pkg.Package{
+		Name:      "rollup",
+		Version:   "4.70.2",
+		Language:  pkg.JavaScript,
+		Type:      pkg.NpmPkg,
+		PURL:      "pkg:npm/rollup@4.70.2",
+		Locations: file.NewLocationSet(loc),
+		Metadata: pkg.NpmPackageLockEntry{
+			Resolved:  "https://registry.npmjs.org/rollup/-/rollup-4.70.2.tgz",
+			Integrity: "sha512-rollup==",
+			Dependencies: map[string]string{
+				"@types/estree": "1.0.6",
+			},
+			OptionalDependencies: map[string]string{
+				"fsevents":                     "~2.3.2",
+				"@rollup/rollup-darwin-arm64":  "4.70.2",
+				"@rollup/rollup-linux-x64-gnu": "4.70.2",
+			},
+		},
+	}
+	estreePkg := pkg.Package{
+		Name:      "@types/estree",
+		Version:   "1.0.6",
+		Language:  pkg.JavaScript,
+		Type:      pkg.NpmPkg,
+		PURL:      "pkg:npm/%40types/estree@1.0.6",
+		Locations: file.NewLocationSet(loc),
+		Metadata: pkg.NpmPackageLockEntry{
+			Resolved:  "https://registry.npmjs.org/@types/estree/-/estree-1.0.6.tgz",
+			Integrity: "sha512-estree==",
+		},
+	}
+	fseventsPkg := pkg.Package{
+		Name:      "fsevents",
+		Version:   "2.3.3",
+		Language:  pkg.JavaScript,
+		Type:      pkg.NpmPkg,
+		PURL:      "pkg:npm/fsevents@2.3.3",
+		Locations: file.NewLocationSet(loc),
+		Metadata: pkg.NpmPackageLockEntry{
+			Resolved:  "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
+			Integrity: "sha512-fsevents==",
+		},
+	}
+	rollupDarwinPkg := pkg.Package{
+		Name:      "@rollup/rollup-darwin-arm64",
+		Version:   "4.70.2",
+		Language:  pkg.JavaScript,
+		Type:      pkg.NpmPkg,
+		PURL:      "pkg:npm/%40rollup/rollup-darwin-arm64@4.70.2",
+		Locations: file.NewLocationSet(loc),
+		Metadata: pkg.NpmPackageLockEntry{
+			Resolved:  "https://registry.npmjs.org/@rollup/rollup-darwin-arm64/-/rollup-darwin-arm64-4.70.2.tgz",
+			Integrity: "sha512-darwin==",
+		},
+	}
+	eslintPluginReactPkg := pkg.Package{
+		Name:      "eslint-plugin-react",
+		Version:   "7.37.5",
+		Language:  pkg.JavaScript,
+		Type:      pkg.NpmPkg,
+		PURL:      "pkg:npm/eslint-plugin-react@7.37.5",
+		Locations: file.NewLocationSet(loc),
+		Metadata: pkg.NpmPackageLockEntry{
+			Resolved:  "https://registry.npmjs.org/eslint-plugin-react/-/eslint-plugin-react-7.37.5.tgz",
+			Integrity: "sha512-epr==",
+			PeerDependencies: map[string]string{
+				"eslint": "^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+			},
+		},
+	}
+	eslintPkg := pkg.Package{
+		Name:      "eslint",
+		Version:   "9.18.0",
+		Language:  pkg.JavaScript,
+		Type:      pkg.NpmPkg,
+		PURL:      "pkg:npm/eslint@9.18.0",
+		Locations: file.NewLocationSet(loc),
+		Metadata: pkg.NpmPackageLockEntry{
+			Resolved:  "https://registry.npmjs.org/eslint/-/eslint-9.18.0.tgz",
+			Integrity: "sha512-eslint==",
+		},
+	}
+
+	expectedPkgs := []pkg.Package{
+		rollupDarwinPkg,
+		estreePkg,
+		eslintPkg,
+		eslintPluginReactPkg,
+		fseventsPkg,
+		reproPkg,
+		rollupPkg,
+	}
+
+	expectedRelationships := []artifact.Relationship{
+		{From: rollupPkg, To: reproPkg, Type: artifact.DependencyOfRelationship},
+		{From: eslintPluginReactPkg, To: reproPkg, Type: artifact.DependencyOfRelationship},
+		{From: estreePkg, To: rollupPkg, Type: artifact.DependencyOfRelationship},
+		{From: fseventsPkg, To: rollupPkg, Type: artifact.DependencyOfRelationship},
+		{From: rollupDarwinPkg, To: rollupPkg, Type: artifact.DependencyOfRelationship},
+		{From: eslintPkg, To: eslintPluginReactPkg, Type: artifact.DependencyOfRelationship},
+	}
+
+	adapter := newGenericPackageLockAdapter(CatalogerConfig{})
+	pkgtest.TestFileParser(t, fixture, adapter.parsePackageLock, expectedPkgs, expectedRelationships)
+}
+
 func Test_corruptPackageLock(t *testing.T) {
 	gap := newGenericPackageLockAdapter(DefaultCatalogerConfig())
 	pkgtest.NewCatalogTester().

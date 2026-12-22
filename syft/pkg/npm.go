@@ -34,6 +34,12 @@ type NpmPackageLockEntry struct {
 
 	// Dependencies is a map of dependencies and their version markers, i.e. "lodash": "^1.0.0"
 	Dependencies map[string]string `mapstructure:"dependencies" json:"dependencies"`
+
+	// OptionalDependencies is a map of optional dependencies and their version markers
+	OptionalDependencies map[string]string `mapstructure:"optionalDependencies" json:"optionalDependencies,omitempty"`
+
+	// PeerDependencies is a map of peer dependencies and their version markers
+	PeerDependencies map[string]string `mapstructure:"peerDependencies" json:"peerDependencies,omitempty"`
 }
 
 // YarnLockEntry represents a single entry section of a yarn.lock file.

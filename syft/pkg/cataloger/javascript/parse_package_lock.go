@@ -35,13 +35,15 @@ type lockDependency struct {
 }
 
 type lockPackage struct {
-	Name         string             `json:"name"` // only present in the root package entry (named "")
-	Version      string             `json:"version"`
-	Resolved     string             `json:"resolved"`
-	Integrity    string             `json:"integrity"`
-	License      packageLockLicense `json:"license"`
-	Dev          bool               `json:"dev"`
-	Dependencies map[string]string  `json:"dependencies"`
+	Name                 string             `json:"name"` // only present in the root package entry (named "")
+	Version              string             `json:"version"`
+	Resolved             string             `json:"resolved"`
+	Integrity            string             `json:"integrity"`
+	License              packageLockLicense `json:"license"`
+	Dev                  bool               `json:"dev"`
+	Dependencies         map[string]string  `json:"dependencies"`
+	OptionalDependencies map[string]string  `json:"optionalDependencies"`
+	PeerDependencies     map[string]string  `json:"peerDependencies"`
 }
 
 // packageLockLicense

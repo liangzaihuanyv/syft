@@ -20,17 +20,29 @@ func packageLockDependencySpecifier(p pkg.Package) dependency.Specification {
 	provides := []string{p.Name}
 
 	var requires []string
-
-	for name, dependencySpecifier := range meta.Dependencies {
-		purl, err := packageurl.FromString(strings.ReplaceAll(dependencySpecifier, "npm:", "pkg:npm/"))
-		if err == nil {
-			// if the package url is valid, include the name from the package url since this is likely an alias
-			var fullName = fmt.Sprintf("%s/%s", purl.Namespace, purl.Name)
-			requires = append(requires, fullName)
+	seen := make(map[string]struct{})
+	addRequire := func(req string) {
+		if _, ok := seen[req]; ok {
+			return
 		}
-
-		requires = append(requires, name)
+		seen[req] = struct{}{}
+		requires = append(requires, req)
 	}
+	appendRequires := func(deps map[string]string) {
+		for name, dependencySpecifier := range deps {
+			purl, err := packageurl.FromString(strings.ReplaceAll(dependencySpecifier, "npm:", "pkg:npm/"))
+			if err == nil {
+				// if the package url is valid, include the name from the package url since this is likely an alias
+				addRequire(fmt.Sprintf("%s/%s", purl.Namespace, purl.Name))
+			}
+
+			addRequire(name)
+		}
+	}
+
+	appendRequires(meta.Dependencies)
+	appendRequires(meta.OptionalDependencies)
+	appendRequires(meta.PeerDependencies)
 
 	return dependency.Specification{
 		ProvidesRequires: dependency.ProvidesRequires{
